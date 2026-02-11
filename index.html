@@ -115,6 +115,119 @@
       border: 1px solid rgba(0,0,0,0.1);
       flex-shrink: 0;
     }
+    .pantone-option.custom-entry {
+      border-top: 1px solid #eee;
+      color: #555;
+      font-style: italic;
+      gap: 6px;
+    }
+    .pantone-option.custom-entry:hover { background: #e8f4ff; }
+    .pantone-option .plus-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      border: 1px dashed #999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-style: normal;
+      color: #999;
+      flex-shrink: 0;
+    }
+
+    /* Custom color modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px 32px;
+      width: 360px;
+      max-width: 90vw;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+    }
+    .modal h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+    .modal .field {
+      margin-bottom: 16px;
+    }
+    .modal .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .modal .field input {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      outline: none;
+    }
+    .modal .field input:focus { border-color: #333; }
+    .modal .field .hint {
+      font-size: 11px;
+      color: #999;
+      margin-top: 3px;
+    }
+    .modal .color-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .modal .color-preview-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      background: #eee;
+    }
+    .modal .color-preview-label {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.4;
+    }
+    .modal .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .modal .modal-actions button {
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 2px solid #222;
+    }
+    .modal .modal-actions .btn-cancel {
+      background: transparent;
+      color: #222;
+    }
+    .modal .modal-actions .btn-cancel:hover { background: #f0f0f0; }
+    .modal .modal-actions .btn-add {
+      background: #222;
+      color: #fff;
+    }
+    .modal .modal-actions .btn-add:hover { background: #444; border-color: #444; }
 
     /* === Preview area === */
     .preview-section {
@@ -206,7 +319,7 @@
 </head>
 <body>
   <h1>UNDERWEAR PACK COLOR PICKER</h1>
-  <p class="subtitle">Select pack size, then choose a Pantone color for each slot</p>
+  <p class="subtitle">Select pack size, then choose a Pantone color for each slot (supports TCX & TPG)</p>
 
   <div class="controls">
     <label for="packSize">Pack Size:</label>
@@ -233,387 +346,38 @@
     <button class="btn btn-outline" onclick="resetAll()">Reset All</button>
   </div>
 
+  <!-- Custom color modal -->
+  <div class="modal-overlay" id="customModal">
+    <div class="modal">
+      <h2>ADD CUSTOM PANTONE COLOR</h2>
+      <div class="field">
+        <label for="customName">Pantone Name</label>
+        <input type="text" id="customName" placeholder="e.g. 16-1219 TPG Tuscany">
+        <div class="hint">Enter the full Pantone code and color name</div>
+      </div>
+      <div class="field">
+        <label for="customHex">Hex Color</label>
+        <input type="text" id="customHex" placeholder="e.g. #C49A6C">
+        <div class="hint">6-digit hex code (with or without #)</div>
+      </div>
+      <div class="color-preview-row">
+        <div class="color-preview-swatch" id="customPreviewSwatch"></div>
+        <div class="color-preview-label" id="customPreviewLabel">Enter a hex code to preview</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeCustomModal()">Cancel</button>
+        <button class="btn-add" onclick="confirmCustomColor()">Add Color</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load color database from external file -->
+  <script src="pantone-data.js"></script>
   <script>
-    // ===== Comprehensive Pantone TPX/TPG Color Database =====
-    // These hex values are sourced from official Pantone references
-    const PANTONE_COLORS = [
-      // Whites / Off-whites
-      { name: "11-0601 TCX Bright White", hex: "#F4F5F0" },
-      { name: "11-0602 TCX Snow White", hex: "#EAE6DA" },
-      { name: "11-0103 TCX Egret", hex: "#F0E8D6" },
-      { name: "11-4800 TCX Blanc de Blanc", hex: "#E8E5DE" },
-      { name: "11-4201 TCX Cloud Dancer", hex: "#F0EADA" },
-      { name: "11-0701 TCX Whisper White", hex: "#EDE8DF" },
-      { name: "11-4300 TCX Marshmallow", hex: "#F0E3D3" },
-
-      // Blacks / Near blacks
-      { name: "19-4006 TCX Black Beauty", hex: "#26292E" },
-      { name: "19-0303 TCX Jet Black", hex: "#2B2B2B" },
-      { name: "19-4305 TCX Pirate Black", hex: "#363838" },
-      { name: "19-0508 TCX Peat", hex: "#393D3B" },
-      { name: "19-4004 TCX Black Onyx", hex: "#2E2F30" },
-      { name: "19-3911 TCX Black", hex: "#2D2C2F" },
-      { name: "19-4007 TCX Anthracite", hex: "#3E4041" },
-      { name: "19-3900 TCX Black Ink", hex: "#2C2C38" },
-
-      // Grays
-      { name: "14-4102 TCX Glacier Gray", hex: "#C1C6C8" },
-      { name: "17-5102 TCX Storm Gray", hex: "#76787B" },
-      { name: "16-3802 TCX Ash", hex: "#A09C97" },
-      { name: "15-4003 TCX Storm Gray", hex: "#A0A1A2" },
-      { name: "18-0201 TCX Castlerock", hex: "#5F5E62" },
-      { name: "14-4002 TCX Wind Chime", hex: "#C5C2C1" },
-      { name: "16-0000 TCX Paloma", hex: "#9F9C99" },
-      { name: "13-4108 TCX Ballad Blue", hex: "#BDC8D3" },
-      { name: "17-4402 TCX Neutral Gray", hex: "#8E8C8A" },
-      { name: "15-4101 TCX High-Rise", hex: "#AAA9AD" },
-      { name: "12-4306 TCX Barely Blue", hex: "#D2DBE0" },
-      { name: "14-4103 TCX Gray Dawn", hex: "#B5B7B6" },
-      { name: "18-4005 TCX Steel Gray", hex: "#6B6B6E" },
-      { name: "16-3850 TCX Silver Lining", hex: "#A1A0A5" },
-      { name: "17-0000 TCX Frost Gray", hex: "#848182" },
-      { name: "14-0000 TCX Silver Gray", hex: "#BCBBB6" },
-
-      // Charcoal / Dark grays
-      { name: "18-0601 TCX Charcoal Gray", hex: "#606062" },
-      { name: "19-0201 TCX Asphalt", hex: "#3A3C3F" },
-      { name: "18-5210 TCX Balsam Green", hex: "#5B6D5B" },
-
-      // Navy / Dark Blues
-      { name: "19-4024 TCX Dress Blues", hex: "#2A3244" },
-      { name: "19-3832 TCX Navy Blazer", hex: "#282D3C" },
-      { name: "19-4026 TCX Peacoat", hex: "#2B2E43" },
-      { name: "19-3920 TCX Peacoat", hex: "#2F3042" },
-      { name: "19-4028 TCX Insignia Blue", hex: "#2E3B4E" },
-      { name: "19-4010 TCX Dark Sapphire", hex: "#2B3042" },
-      { name: "19-4013 TCX Dark Navy", hex: "#2B2D42" },
-      { name: "19-4022 TCX Naval Academy", hex: "#36454F" },
-      { name: "19-3924 TCX Eclipse", hex: "#343148" },
-      { name: "19-4027 TCX Estate Blue", hex: "#233658" },
-      { name: "19-4030 TCX Poseidon", hex: "#24364C" },
-      { name: "19-4110 TCX Midnight Navy", hex: "#34394B" },
-      { name: "19-4241 TCX Sailor Blue", hex: "#263056" },
-      { name: "19-4034 TCX Titan Blue", hex: "#26456E" },
-
-      // Medium Blues
-      { name: "18-4041 TCX Star Sapphire", hex: "#2B5B8A" },
-      { name: "18-4051 TCX Strong Blue", hex: "#1B56A1" },
-      { name: "18-4244 TCX DirectoireBlue", hex: "#2472AA" },
-      { name: "18-4148 TCX Victoria Blue", hex: "#1E5AA8" },
-      { name: "17-4041 TCX Marina", hex: "#4B77BE" },
-      { name: "18-4043 TCX Palace Blue", hex: "#265DAB" },
-      { name: "17-4139 TCX Azure Blue", hex: "#3478A5" },
-      { name: "18-4045 TCX Daphne", hex: "#2B78A6" },
-      { name: "18-4250 TCX Indigo Bunting", hex: "#006EC7" },
-      { name: "17-4247 TCX Ibiza Blue", hex: "#007AC1" },
-      { name: "18-4538 TCX Caribbean Sea", hex: "#0085A1" },
-      { name: "17-4440 TCX Blue Danube", hex: "#2D73B4" },
-      { name: "19-4049 TCX Lapis Blue", hex: "#004B8D" },
-      { name: "19-4057 TCX True Blue", hex: "#0053A6" },
-      { name: "18-4252 TCX Blue Aster", hex: "#0072A0" },
-      { name: "18-3945 TCX Amparo Blue", hex: "#5E72C4" },
-      { name: "19-4053 TCX Turkish Sea", hex: "#195190" },
-
-      // Light Blues
-      { name: "14-4318 TCX Crystal Blue", hex: "#8CBAD2" },
-      { name: "15-4020 TCX Cerulean", hex: "#8DA9C4" },
-      { name: "14-4122 TCX Airy Blue", hex: "#84B1CB" },
-      { name: "13-4411 TCX Crystal Blue", hex: "#A5CFE3" },
-      { name: "14-4313 TCX Powder Blue", hex: "#9BB7D4" },
-      { name: "12-4604 TCX Pale Blue", hex: "#BBDBE4" },
-      { name: "13-4308 TCX Baby Blue", hex: "#B5CFD8" },
-      { name: "13-4110 TCX Halogen Blue", hex: "#BFCED6" },
-      { name: "14-4210 TCX Cashmere Blue", hex: "#8AACC8" },
-      { name: "15-3920 TCX Placid Blue", hex: "#84ACD0" },
-      { name: "14-4510 TCX Clearwater", hex: "#85C0CD" },
-      { name: "12-4609 TCX Starlight Blue", hex: "#AACFE0" },
-      { name: "13-4200 TCX Omphalodes", hex: "#ADD8E6" },
-      { name: "14-4121 TCX Blue Bell", hex: "#92B6D5" },
-
-      // Royal / Cobalt Blues
-      { name: "19-3955 TCX Royal Blue", hex: "#3A479B" },
-      { name: "18-3963 TCX Spectrum Blue", hex: "#3F48CC" },
-      { name: "19-3951 TCX Clematis Blue", hex: "#293691" },
-      { name: "18-3949 TCX Dazzling Blue", hex: "#2B54AD" },
-      { name: "17-3936 TCX Blue Bonnet", hex: "#6488C9" },
-      { name: "18-4051 TCX Strong Blue", hex: "#1B56A1" },
-      { name: "19-4150 TCX Princess Blue", hex: "#00539C" },
-      { name: "18-4140 TCX French Blue", hex: "#0072B5" },
-
-      // Reds
-      { name: "18-1763 TCX High Risk Red", hex: "#CC2D3B" },
-      { name: "19-1664 TCX True Red", hex: "#BF1932" },
-      { name: "18-1662 TCX Flame Scarlet", hex: "#CD212A" },
-      { name: "18-1660 TCX Tomato", hex: "#CF3B36" },
-      { name: "18-1550 TCX Aurora Red", hex: "#B93A32" },
-      { name: "18-1549 TCX Ketchup", hex: "#B2352E" },
-      { name: "19-1763 TCX Racing Red", hex: "#B41B1B" },
-      { name: "19-1557 TCX Chili Pepper", hex: "#9B1B30" },
-      { name: "18-1657 TCX Salsa", hex: "#CC313D" },
-      { name: "18-1664 TCX Fiery Red", hex: "#D73B3E" },
-      { name: "17-1563 TCX Cherry Tomato", hex: "#EB3C27" },
-      { name: "18-1555 TCX Molten Lava", hex: "#B5332E" },
-      { name: "19-1862 TCX Jester Red", hex: "#9E1030" },
-      { name: "19-1759 TCX Scarlet Sage", hex: "#A12A2D" },
-      { name: "19-1555 TCX Red Dahlia", hex: "#7E2530" },
-      { name: "19-1934 TCX Tibetan Red", hex: "#782A39" },
-
-      // Burgundy / Wine / Maroon
-      { name: "19-1725 TCX Tawny Port", hex: "#6B3644" },
-      { name: "19-1724 TCX Cabernet", hex: "#6E3841" },
-      { name: "19-1627 TCX Port Royale", hex: "#592B3E" },
-      { name: "19-1535 TCX Oxblood Red", hex: "#73343A" },
-      { name: "19-1930 TCX Pomegranate", hex: "#A4353C" },
-      { name: "19-1536 TCX Sun-Dried Tomato", hex: "#7B3940" },
-      { name: "19-1327 TCX Andorra", hex: "#5B3A3D" },
-      { name: "19-1726 TCX Chocolate Truffle", hex: "#5A3840" },
-      { name: "19-2025 TCX Red Plum", hex: "#7B3F52" },
-      { name: "19-1718 TCX Winetasting", hex: "#55283C" },
-
-      // Pinks
-      { name: "17-1937 TCX Hot Pink", hex: "#E55B8B" },
-      { name: "17-2034 TCX Pink Lemonade", hex: "#E7547C" },
-      { name: "14-2311 TCX Prism Pink", hex: "#ECA5C2" },
-      { name: "15-1920 TCX Flamingo Pink", hex: "#F37FA7" },
-      { name: "16-1735 TCX Pink Lemonade", hex: "#F2789F" },
-      { name: "13-2010 TCX Orchid Pink", hex: "#F3C6D7" },
-      { name: "12-2904 TCX Cradle Pink", hex: "#F0D7E3" },
-      { name: "14-1911 TCX Candy Pink", hex: "#E8A1B2" },
-      { name: "17-1929 TCX Rapture Rose", hex: "#DA6182" },
-      { name: "18-2436 TCX Fuchsia Purple", hex: "#BD3782" },
-      { name: "18-2328 TCX Fuchsia Fedora", hex: "#C44F80" },
-      { name: "13-1513 TCX Gossamer Pink", hex: "#F7C5C0" },
-      { name: "15-1624 TCX Conch Shell", hex: "#F7A38E" },
-      { name: "16-2126 TCX Azalea Pink", hex: "#D94583" },
-      { name: "15-1717 TCX Pink Icing", hex: "#F0ADB3" },
-      { name: "14-1909 TCX Coral Blush", hex: "#E8ADB8" },
-      { name: "11-2511 TCX Shrinking Violet", hex: "#EBCDE9" },
-      { name: "12-1706 TCX Pink Dogwood", hex: "#F1CEC1" },
-      { name: "18-2120 TCX Honeysuckle", hex: "#D2386C" },
-
-      // Coral / Salmon
-      { name: "16-1546 TCX Living Coral", hex: "#FF6F61" },
-      { name: "16-1532 TCX Coral Reef", hex: "#F07C6F" },
-      { name: "15-1530 TCX Peach Pink", hex: "#F6AE96" },
-      { name: "16-1329 TCX Dusty Coral", hex: "#D9967E" },
-      { name: "16-1520 TCX Lobster Bisque", hex: "#DA9F93" },
-      { name: "15-1340 TCX Cadmium Orange", hex: "#F29B5B" },
-
-      // Oranges
-      { name: "16-1359 TCX Orange Peel", hex: "#FA7A35" },
-      { name: "17-1350 TCX Oriole", hex: "#EF7B45" },
-      { name: "16-1260 TCX Persimmon", hex: "#F47942" },
-      { name: "15-1150 TCX Dark Cheddar", hex: "#E08119" },
-      { name: "17-1361 TCX Scarlet Ibis", hex: "#F25533" },
-      { name: "16-1452 TCX Firecracker", hex: "#F26A36" },
-      { name: "15-1164 TCX Bright Marigold", hex: "#F4A01C" },
-      { name: "16-1357 TCX Bird of Paradise", hex: "#F77F27" },
-      { name: "15-1157 TCX Flame Orange", hex: "#F58220" },
-      { name: "17-1360 TCX Celosia Orange", hex: "#F57F4F" },
-      { name: "16-1343 TCX Autumn Sunset", hex: "#E78144" },
-      { name: "15-1263 TCX Autumn Glory", hex: "#E3651E" },
-      { name: "18-1445 TCX Cinnamon Stick", hex: "#B45A30" },
-      { name: "18-1540 TCX Arabian Spice", hex: "#A5492A" },
-      { name: "18-1248 TCX Rust", hex: "#B7410E" },
-
-      // Yellows
-      { name: "13-0858 TCX Vibrant Yellow", hex: "#FFDA29" },
-      { name: "14-0756 TCX Empire Yellow", hex: "#FFCC00" },
-      { name: "12-0824 TCX Pale Banana", hex: "#FAE199" },
-      { name: "13-0947 TCX Lemon Chrome", hex: "#F5C400" },
-      { name: "12-0758 TCX Blazing Yellow", hex: "#FED700" },
-      { name: "13-0755 TCX Primrose Yellow", hex: "#F0D756" },
-      { name: "14-0848 TCX Mimosa", hex: "#EFC050" },
-      { name: "12-0736 TCX Lemon Drop", hex: "#FBD95E" },
-      { name: "12-0740 TCX Lemon Verbena", hex: "#F3E779" },
-      { name: "14-0837 TCX Misted Yellow", hex: "#DAB965" },
-      { name: "13-0859 TCX Lemon", hex: "#F1D302" },
-      { name: "11-0623 TCX Yellow Pear", hex: "#EBD67E" },
-
-      // Greens
-      { name: "17-5641 TCX Emerald", hex: "#009473" },
-      { name: "18-5338 TCX Ultramarine Green", hex: "#006B54" },
-      { name: "17-5936 TCX Simply Green", hex: "#009B5D" },
-      { name: "19-5420 TCX Evergreen", hex: "#20604F" },
-      { name: "18-5845 TCX Lush Meadow", hex: "#006E51" },
-      { name: "17-6153 TCX Fern Green", hex: "#00A86B" },
-      { name: "19-5511 TCX Hunter Green", hex: "#355E3B" },
-      { name: "18-6024 TCX Amazon", hex: "#3D7C47" },
-      { name: "15-6340 TCX Irish Green", hex: "#42B883" },
-      { name: "16-5938 TCX Mint", hex: "#3EB489" },
-      { name: "13-5714 TCX Opal", hex: "#A8D8C8" },
-      { name: "13-6110 TCX Mist Green", hex: "#B2CEAD" },
-      { name: "14-6316 TCX Jade Green", hex: "#6DAC85" },
-      { name: "14-6312 TCX Neptungreen", hex: "#80BA96" },
-      { name: "16-5930 TCX Ming Green", hex: "#3B9F7F" },
-      { name: "16-5907 TCX Lily Pad", hex: "#74917C" },
-      { name: "18-0135 TCX Treetop", hex: "#476A30" },
-      { name: "19-6050 TCX Eden", hex: "#264E36" },
-      { name: "18-0130 TCX Cactus", hex: "#5C7148" },
-      { name: "19-5226 TCX Jasper", hex: "#2E5B56" },
-      { name: "17-0145 TCX Online Lime", hex: "#8CBA35" },
-      { name: "15-0343 TCX Greenery", hex: "#88B04B" },
-      { name: "14-0452 TCX Lime Green", hex: "#8DB600" },
-      { name: "15-0146 TCX Green Flash", hex: "#73B839" },
-      { name: "16-6340 TCX Poison Green", hex: "#25A244" },
-      { name: "17-0330 TCX Mineral Green", hex: "#73825D" },
-      { name: "16-0220 TCX Sage Green", hex: "#93AE88" },
-
-      // Olive / Army / Khaki
-      { name: "18-0529 TCX Capulet Olive", hex: "#5F6339" },
-      { name: "19-0622 TCX Military Olive", hex: "#4A4B32" },
-      { name: "17-0840 TCX Amber Green", hex: "#8A7E4F" },
-      { name: "18-0625 TCX Martini Olive", hex: "#5F6844" },
-      { name: "17-0535 TCX Calla Green", hex: "#778338" },
-      { name: "15-0318 TCX Sage", hex: "#B2AC88" },
-      { name: "16-0430 TCX Fern", hex: "#918A49" },
-      { name: "15-0326 TCX Tarragon", hex: "#A5AB81" },
-      { name: "18-0422 TCX Loden Green", hex: "#5E5B40" },
-      { name: "19-0515 TCX Cypress", hex: "#3F3F37" },
-
-      // Teal / Aqua
-      { name: "17-4818 TCX Teal", hex: "#008080" },
-      { name: "18-4726 TCX Tile Blue", hex: "#007B8A" },
-      { name: "18-5025 TCX Quetzal Green", hex: "#006C62" },
-      { name: "18-5020 TCX Bayberry", hex: "#1E6E5E" },
-      { name: "17-4919 TCX Teal Blue", hex: "#3D9CA5" },
-      { name: "17-5024 TCX Tidepool", hex: "#009797" },
-      { name: "15-5217 TCX Blue Turquoise", hex: "#53B0AE" },
-      { name: "16-5114 TCX Dusty Turquoise", hex: "#559C9E" },
-      { name: "16-5422 TCX Bright Aqua", hex: "#09B1A0" },
-      { name: "14-4816 TCX Aqua Splash", hex: "#80D1C8" },
-
-      // Purples / Violets
-      { name: "18-3838 TCX Ultra Violet", hex: "#5F4B8B" },
-      { name: "19-3748 TCX Prism Violet", hex: "#403075" },
-      { name: "18-3633 TCX Purple Plumeria", hex: "#6B4984" },
-      { name: "19-3536 TCX Grape Royale", hex: "#4F2D7F" },
-      { name: "19-3617 TCX Purple Pennant", hex: "#543964" },
-      { name: "17-3834 TCX Dahlia Purple", hex: "#7A57A0" },
-      { name: "17-3628 TCX Hyacinth", hex: "#9779A0" },
-      { name: "16-3521 TCX Violet Tulle", hex: "#AE8FCF" },
-      { name: "14-3612 TCX Orchid Bloom", hex: "#C4A6CF" },
-      { name: "13-3820 TCX Lavendula", hex: "#BEA2CC" },
-      { name: "15-3817 TCX Lavender", hex: "#9B8FB4" },
-      { name: "17-3730 TCX Paisley Purple", hex: "#6D5F9E" },
-      { name: "19-3528 TCX Imperial Purple", hex: "#452863" },
-      { name: "18-3737 TCX Tillandsia Purple", hex: "#6C3F97" },
-      { name: "18-3025 TCX Purple Heart", hex: "#69359C" },
-      { name: "18-3520 TCX Grape Compote", hex: "#6E4580" },
-      { name: "19-2428 TCX Magenta Purple", hex: "#732561" },
-      { name: "16-3823 TCX Violet", hex: "#926AA6" },
-
-      // Browns / Tans / Camel
-      { name: "18-1140 TCX Glazed Ginger", hex: "#91572B" },
-      { name: "17-1044 TCX Caramel Cafe", hex: "#A47149" },
-      { name: "17-1143 TCX Hazel", hex: "#A56C41" },
-      { name: "15-1225 TCX Sand", hex: "#C2A57E" },
-      { name: "14-1122 TCX Sheepskin", hex: "#D4B996" },
-      { name: "14-1118 TCX Beige", hex: "#D5C4A1" },
-      { name: "16-1334 TCX Doe", hex: "#B18259" },
-      { name: "15-1217 TCX Warm Sand", hex: "#C6B191" },
-      { name: "17-1134 TCX Lion", hex: "#9E7A4F" },
-      { name: "16-1220 TCX Cafe Creme", hex: "#B99976" },
-      { name: "18-0939 TCX Cumin", hex: "#8D6E40" },
-      { name: "19-1015 TCX Coffee Bean", hex: "#49382F" },
-      { name: "19-1116 TCX Dark Earth", hex: "#4C3C2E" },
-      { name: "18-1030 TCX Bison", hex: "#795838" },
-      { name: "19-1118 TCX Potting Soil", hex: "#544034" },
-      { name: "18-1222 TCX Cocoa Brown", hex: "#7A5C48" },
-      { name: "17-1516 TCX Bark", hex: "#86665E" },
-      { name: "15-1116 TCX Safari", hex: "#BCA880" },
-      { name: "14-1036 TCX Ochre", hex: "#CF9E5F" },
-      { name: "14-1128 TCX Fall Leaf", hex: "#C89848" },
-      { name: "14-1025 TCX Camel", hex: "#C5AA82" },
-      { name: "17-1320 TCX Tannin", hex: "#9B7D68" },
-      { name: "16-1438 TCX Copper", hex: "#BB6528" },
-      { name: "18-1244 TCX Ginger Bread", hex: "#98502E" },
-      { name: "18-1142 TCX Brown Sugar", hex: "#A0522D" },
-      { name: "19-1217 TCX Chocolate Chip", hex: "#544741" },
-      { name: "19-1213 TCX Chocolate Brown", hex: "#483C32" },
-      { name: "19-1012 TCX French Roast", hex: "#473A31" },
-      { name: "19-1322 TCX Bracken", hex: "#5C4033" },
-      { name: "16-0940 TCX Taffy", hex: "#B88F57" },
-      { name: "16-1126 TCX Lark", hex: "#B89768" },
-      { name: "17-1045 TCX Butterscotch", hex: "#B87D4B" },
-      { name: "15-1215 TCX Sesame", hex: "#C4AB8A" },
-
-      // Nude / Skin tones
-      { name: "14-1220 TCX Peach Quartz", hex: "#DAB391" },
-      { name: "15-1318 TCX Pink Sand", hex: "#CBB2A4" },
-      { name: "14-1315 TCX Pale Blush", hex: "#DDBAA9" },
-      { name: "13-1106 TCX Creme de Peche", hex: "#E2CEBD" },
-      { name: "12-0911 TCX Nude", hex: "#DFC4A7" },
-      { name: "14-1312 TCX Peach Nougat", hex: "#CFA984" },
-      { name: "15-1314 TCX Warm Taupe", hex: "#C1A388" },
-      { name: "13-1015 TCX Cream Blush", hex: "#E3CCAF" },
-      { name: "16-1412 TCX Natural", hex: "#B59A7E" },
-      { name: "14-1210 TCX Shifting Sand", hex: "#D0B49F" },
-      { name: "14-1208 TCX Champagne Beige", hex: "#CFC0AB" },
-
-      // Gold / Metallic tones
-      { name: "16-0952 TCX Nugget Gold", hex: "#C18E2B" },
-      { name: "15-0942 TCX Mango Mojito", hex: "#DAA520" },
-      { name: "14-0951 TCX Golden Rod", hex: "#DEB33D" },
-      { name: "16-0836 TCX Rich Gold", hex: "#B5850B" },
-      { name: "14-0941 TCX Banana", hex: "#E0C75E" },
-
-      // Heather-inspired tones
-      { name: "17-3907 TCX Quicksilver", hex: "#8D8589" },
-      { name: "16-3905 TCX Lilac Gray", hex: "#9896A4" },
-      { name: "15-3807 TCX Misty Lilac", hex: "#BFB6C8" },
-      { name: "16-3916 TCX Lavender Aura", hex: "#B39EB5" },
-      { name: "17-1210 TCX Moon Rock", hex: "#8E7E76" },
-      { name: "15-0309 TCX Agate Gray", hex: "#B4AD9E" },
-      { name: "16-4010 TCX Dusty Blue", hex: "#7E93A7" },
-      { name: "17-1510 TCX Antler", hex: "#896C64" },
-      { name: "16-1509 TCX Shadow Gray", hex: "#9B8E83" },
-
-      // Additional popular underwear colors
-      { name: "19-3952 TCX Spectrum Blue", hex: "#3244AB" },
-      { name: "17-4015 TCX Stone Blue", hex: "#647D93" },
-      { name: "18-4005 TCX Steel Gray", hex: "#6B6B6E" },
-      { name: "16-4021 TCX Allure", hex: "#6E99AC" },
-      { name: "15-4415 TCX Aquatic", hex: "#73B1B7" },
-      { name: "15-1906 TCX Pale Mauve", hex: "#D6B3BD" },
-      { name: "16-1511 TCX Rose Dust", hex: "#B8877A" },
-      { name: "18-1631 TCX Earth Red", hex: "#935353" },
-      { name: "18-1612 TCX Rose Brown", hex: "#8E5F60" },
-      { name: "18-1321 TCX Brownie", hex: "#6F4F3F" },
-      { name: "18-0515 TCX Dusty Olive", hex: "#656353" },
-      { name: "17-0613 TCX Vetiver", hex: "#86836E" },
-      { name: "18-4612 TCX Colonial Blue", hex: "#4E7589" },
-      { name: "18-4217 TCX Blue Mirage", hex: "#486A7E" },
-      { name: "16-4127 TCX Heritage Blue", hex: "#4A8BAE" },
-      { name: "18-3928 TCX Blue Iris", hex: "#5A5B9F" },
-
-      // Additional utility colors
-      { name: "17-1564 TCX Fiesta", hex: "#DD4132" },
-      { name: "18-1354 TCX Tangerine Tango", hex: "#DD4124" },
-      { name: "17-1462 TCX Flame", hex: "#F2552C" },
-      { name: "15-1247 TCX Apricot", hex: "#F7B27A" },
-      { name: "13-0442 TCX Green Glow", hex: "#B4CC3C" },
-      { name: "15-0751 TCX Minion Yellow", hex: "#F0D543" },
-      { name: "16-1546 TCX Living Coral", hex: "#FF6F61" },
-      { name: "17-5104 TCX Ultimate Gray", hex: "#939597" },
-      { name: "13-0647 TCX Illuminating", hex: "#F5DF4D" },
-      { name: "17-3938 TCX Very Peri", hex: "#6667AB" },
-      { name: "18-1750 TCX Viva Magenta", hex: "#BB2649" },
-      { name: "13-1023 TCX Peach Fuzz", hex: "#FFBE98" },
-      { name: "17-1230 TCX Mocha Mousse", hex: "#A47864" },
-    ];
-
-    // Deduplicate by name
-    const seen = new Set();
-    const PANTONE_DB = PANTONE_COLORS.filter(c => {
-      if (seen.has(c.name)) return false;
-      seen.add(c.name);
-      return true;
-    });
-
     // State
     let packSize = 5;
-    let selections = new Array(10).fill(null); // Store selected pantone for each slot
+    let selections = new Array(10).fill(null);
+    let customModalSlotIndex = null;
 
     const packSizeSelect = document.getElementById('packSize');
     const packInputsDiv = document.getElementById('packInputs');
@@ -643,7 +407,7 @@
 
         const input = document.createElement('input');
         input.type = 'text';
-        input.placeholder = 'Search Pantone...';
+        input.placeholder = 'Search Pantone (name or code)...';
         input.dataset.index = i;
         if (selections[i]) {
           input.value = selections[i].name;
@@ -676,14 +440,26 @@
       }
     }
 
+    function searchColors(query) {
+      const q = query.toLowerCase().trim();
+      if (!q) return PANTONE_DB;
+
+      // Split query into tokens so "tuscany tpg" or "16-1219" both work
+      const tokens = q.split(/\s+/);
+
+      return PANTONE_DB.filter(c => {
+        const lower = c.name.toLowerCase();
+        // Every token must appear somewhere in the name
+        return tokens.every(t => lower.includes(t));
+      });
+    }
+
     function populateDropdown(dropdown, query, slotIndex) {
       dropdown.innerHTML = '';
-      const q = query.toLowerCase().trim();
-      const filtered = q
-        ? PANTONE_DB.filter(c => c.name.toLowerCase().includes(q))
-        : PANTONE_DB;
-
+      const q = query.trim();
+      const filtered = searchColors(q);
       const toShow = filtered.slice(0, 50);
+
       toShow.forEach(color => {
         const opt = document.createElement('div');
         opt.className = 'pantone-option';
@@ -702,10 +478,94 @@
       if (toShow.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'pantone-option';
+        empty.style.color = '#999';
         empty.textContent = 'No matches found';
         dropdown.appendChild(empty);
       }
+
+      // Always show "Add custom color" option at the bottom
+      const customOpt = document.createElement('div');
+      customOpt.className = 'pantone-option custom-entry';
+      customOpt.innerHTML = `<div class="plus-icon">+</div><span>Add custom Pantone color...</span>`;
+      customOpt.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        dropdown.classList.remove('open');
+        openCustomModal(slotIndex, q);
+      });
+      dropdown.appendChild(customOpt);
     }
+
+    // ── Custom color modal ──
+    function openCustomModal(slotIndex, prefill) {
+      customModalSlotIndex = slotIndex;
+      const nameInput = document.getElementById('customName');
+      const hexInput = document.getElementById('customHex');
+      nameInput.value = prefill || '';
+      hexInput.value = '';
+      updateCustomPreview();
+      document.getElementById('customModal').classList.add('open');
+      nameInput.focus();
+    }
+
+    function closeCustomModal() {
+      document.getElementById('customModal').classList.remove('open');
+      customModalSlotIndex = null;
+    }
+
+    document.getElementById('customHex').addEventListener('input', updateCustomPreview);
+
+    function updateCustomPreview() {
+      const hex = normalizeHex(document.getElementById('customHex').value);
+      const swatch = document.getElementById('customPreviewSwatch');
+      const label = document.getElementById('customPreviewLabel');
+      const name = document.getElementById('customName').value.trim();
+
+      if (hex) {
+        swatch.style.background = hex;
+        label.textContent = name || 'Custom Color';
+      } else {
+        swatch.style.background = '#eee';
+        label.textContent = 'Enter a hex code to preview';
+      }
+    }
+
+    document.getElementById('customName').addEventListener('input', updateCustomPreview);
+
+    function normalizeHex(val) {
+      let h = val.trim().replace(/^#/, '');
+      if (/^[0-9A-Fa-f]{6}$/.test(h)) return '#' + h;
+      if (/^[0-9A-Fa-f]{3}$/.test(h)) return '#' + h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+      return null;
+    }
+
+    function confirmCustomColor() {
+      const name = document.getElementById('customName').value.trim();
+      const hex = normalizeHex(document.getElementById('customHex').value);
+
+      if (!name) { alert('Please enter a Pantone name.'); return; }
+      if (!hex) { alert('Please enter a valid hex color (e.g. #C49A6C).'); return; }
+
+      const color = { name: name, hex: hex };
+
+      // Add to the database so it's searchable in future
+      PANTONE_DB.push(color);
+
+      if (customModalSlotIndex !== null) {
+        selections[customModalSlotIndex] = color;
+        render();
+      }
+      closeCustomModal();
+    }
+
+    // Close modal on overlay click
+    document.getElementById('customModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('customModal')) closeCustomModal();
+    });
+
+    // Close modal on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeCustomModal();
+    });
 
     function renderStrip() {
       colorStripDiv.innerHTML = '';
@@ -745,7 +605,6 @@
     }
 
     function exportPNG() {
-      // Build a canvas for export
       const activeSelections = [];
       for (let i = 0; i < packSize; i++) {
         activeSelections.push(selections[i]);
@@ -783,12 +642,10 @@
           ctx.fillStyle = activeSelections[i].hex;
           ctx.fillRect(x, y, blockW - 4, blockH);
 
-          // Thin border
           ctx.strokeStyle = 'rgba(0,0,0,0.1)';
           ctx.lineWidth = 1;
           ctx.strokeRect(x, y, blockW - 4, blockH);
 
-          // Label
           ctx.fillStyle = '#333';
           ctx.font = 'bold 10px Helvetica Neue, Arial, sans-serif';
           ctx.textAlign = 'center';
@@ -818,7 +675,6 @@
         }
       }
 
-      // Download
       const link = document.createElement('a');
       link.download = `underwear-${packSize}pack-colors.png`;
       link.href = canvas.toDataURL('image/png');
